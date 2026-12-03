@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-IE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Junior Cycle Maths Differentiated | Well Connected</title><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3dots"><style>
+:root{color-scheme:light;--ink:#172a38;--muted:#526271;--line:#cbd9df;--paper:#f5f8fa;--link:#075285;--support:#e9f4fc;--extension:#edf6ec}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 system-ui,sans-serif}a{color:var(--link)}:focus-visible{outline:3px solid #185a9a;outline-offset:3px}header{background:#102c3a;color:white;padding:2.2rem max(1.25rem,calc((100vw - 1060px)/2)) 2rem}header a{color:#d4eefb}header p{max-width:64ch;margin:.4rem 0}h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;margin:.5rem 0}main{max-width:1100px;margin:auto;padding:1.4rem 1.25rem 4rem}.tools{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1.2rem}.tools label{display:grid;gap:.3rem;font-weight:650}input,select{width:100%;font:inherit;border:1px solid #879eaa;border-radius:6px;padding:.6rem .7rem;background:white;color:var(--ink)}.item{background:white;border:1px solid var(--line);border-radius:11px;margin:1.25rem 0;padding:1.3rem;scroll-margin-top:1rem;break-inside:avoid}.item h2{line-height:1.25;margin:.2rem 0 1rem;font-size:1.3rem}.tag{color:var(--muted);font-size:.9rem;font-weight:650;margin:0}.routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}.route{border-radius:8px;padding:.9rem 1rem;border:1px solid var(--line)}.route:nth-child(2){background:var(--support)}.route:nth-child(3){background:var(--extension)}.route h3{margin:0 0 .4rem;font-size:1rem}.route p{margin:0;white-space:pre-line}.source{font-size:.91rem;margin:1rem 0 0}.source a{margin-right:1rem}#live{color:var(--muted)}@media(max-width:680px){.routes,.tools{grid-template-columns:1fr}.item{padding:1rem}}@media print{body{background:white;color:black}.tools,#live,header p:last-child{display:none}header{background:white;color:black;padding:.5rem 0}main{padding:0}.routes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body><header><p><a href="/">Well Connected</a></p><h1>Junior Cycle Maths Differentiated</h1><p>Keep the learning goal. Offer a way in, a core task and an extension that deepens the maths.</p><p><a id="source" href="https://ronandownes.github.io/lojcmaths/">Original learning outcomes</a></p></header>
+<main><div class="tools"><label>Search outcomes<input id="query" type="search" placeholder="Code, topic or keyword"></label><label>Strand<select id="strand"><option value="">All strands</option></select></label></div><p id="live" role="status">Loading outcomes…</p><div id="list"></div></main>
+<script>
+"use strict";
+const query=document.querySelector("#query"), strand=document.querySelector("#strand"), live=document.querySelector("#live"), list=document.querySelector("#list");
+let items=[];
+const normalize=x=>String(x??"").toLocaleLowerCase("en-IE");
+const el=(tag,cls,label)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(label!==undefined)a.textContent=label;return a;};
+function externalLink(url){try{const u=new URL(url,location.href);return ["https:","http:"].includes(u.protocol)?u.href:null;}catch{return null;}}
+function article(d){
+ const a=el("article","item");a.id=d.id;
+ a.append(el("p","tag",d.strand+" · "+d.code),el("h2","",d.title));
+ const routes=el("div","routes");
+ for(const [title,key] of [["Core question","core"],["Ways in","support"],["Extend","extend"]]){
+  const route=el("section","route");route.append(el("h3","",title),el("p","",d[key]));routes.append(route);
+ }a.append(routes);
+ const p=el("p","source"), permalink=el("a","","Link to this outcome");permalink.href="#"+encodeURIComponent(d.id);p.append(permalink);
+ const url=externalLink(d.source);if(url){const ref=el("a","","View the source");ref.href=url;p.append(ref);}a.append(p);return a;
+}
+function render(){
+ const s=strand.value,tokens=normalize(query.value).trim().split(/\s+/).filter(Boolean);
+ const result=items.filter(d=>(!s||d.strand===s)&&tokens.every(t=>normalize([d.code,d.title,d.strand,d.core,d.support,d.extend].join(" ")).includes(t)));
+ list.replaceChildren(...result.map(article));live.textContent=result.length?result.length+" of "+items.length+" outcomes":"No outcomes match your filters.";
+}
+function followHash(){
+ let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}
+ if(!id)return;let a=document.getElementById(id);
+ if(!a&&items.some(d=>d.id===id)){query.value="";strand.value="";render();a=document.getElementById(id);}
+ a?.scrollIntoView();
+}
+fetch("outcomes.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(data=>{
+ items=data.outcomes;if(!Array.isArray(items))throw Error("Invalid outcome data");
+ const used=new Set();for(const d of items){if(!/^[a-z0-9][a-z0-9-]*$/.test(d.id)||used.has(d.id)||["strand","code","title","core","support","extend"].some(k=>typeof d[k]!=="string"||!d[k].trim()))throw Error("Invalid outcome record");used.add(d.id);}
+ for(const s of [...new Set(items.map(x=>x.strand))]){const opt=el("option","",s);opt.value=s;strand.append(opt);}
+ const u=externalLink(data.sourceUrl);if(u){const a=document.getElementById("source");a.href=u;if(data.sourceTitle)a.textContent=data.sourceTitle;}
+ render();followHash();
+}).catch(()=>{live.textContent="Outcome data could not be loaded. The original source is linked above.";});
+query.addEventListener("input",render);strand.addEventListener("change",render);window.addEventListener("hashchange",followHash);
+</script></body></html>
